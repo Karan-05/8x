@@ -1,0 +1,5 @@
+node_modules/
+.next/
+comms.db
+*.db-shm
+*.db-wal

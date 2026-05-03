@@ -1,0 +1,19 @@
+# Private session files
+.claude/
+.firecrawl/
+
+# Reference/competitor submissions — not ours to publish
+8x_creator_comms_best_submission.md
+8x_creator_comms_best_submission.pdf
+8x-creator-comms-design.pdf
+
+# Assignment source PDFs
+8x-engineering-assignment-v2.pdf
+8x-founding-engineer-assignment.pdf
+
+# Demo build artifacts
+demo/node_modules/
+demo/.next/
+demo/comms.db
+demo/*.db-shm
+demo/*.db-wal
