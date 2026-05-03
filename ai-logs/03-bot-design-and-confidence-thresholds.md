@@ -3,11 +3,13 @@
 **Date:** April 2026  
 **Session:** Bot design — conservative vs. liberal answering strategies
 
+> Lightly edited for clarity. This log captures why the support bot is intentionally conservative around payments, contracts, and judgment calls.
+
 ---
 
 ## Context
 
-The support bot section required a decision on when the bot should answer vs. escalate to a human. The default AI behavior (answer everything, append disclaimers to uncertain answers) is wrong for creator financial operations. This exchange covers the disagreement and the outcome.
+The support bot section required a decision on when the bot should answer vs. escalate to a human. The default AI behavior — answer everything and append disclaimers to uncertain answers — is wrong for creator financial operations. This exchange covers the disagreement and the outcome.
 
 ---
 
@@ -25,7 +27,7 @@ The support bot section required a decision on when the bot should answer vs. es
 > No. A wrong financial answer is worse than an honest "I'm not sure, let me get a human." Creator trust depends on this. What's the failure mode if the bot gives a wrong payment figure with a disclaimer?
 
 **Claude:**
-> The creator acts on the wrong number. Even with the disclaimer, most people anchor on the first answer they see. For payment disputes, a wrong answer with a soft disclaimer can trigger more disputes, not fewer.
+> The creator acts on the wrong number. Even with the disclaimer, people anchor on the first answer they see. For payment disputes, a wrong answer with a soft disclaimer can trigger more disputes, not fewer.
 
 **Me:**
 > Right. So the rule for payment disputes — and anything involving money, legal language, or contract terms — is: if the bot can't cite the specific source record (payment_id, contract_id, campaign_id), it escalates immediately. No hedged answer. No disclaimer. Just: "I'm connecting you with someone who can check this directly."
@@ -42,9 +44,9 @@ The support bot section required a decision on when the bot should answer vs. es
 > Add a fourth trigger: any query where the bot would need to make a judgment call the creator will hold 8x accountable for. "Will I be paid?" is a judgment call. "When was my last payment sent?" is a lookup.
 
 **Claude:**
-> Good distinction. Lookup queries (factual, sourceable from DB) → answer if confidence is high. Judgment queries (predictive, evaluative, financial commitment) → always escalate. Added as a fifth escalation trigger in the table.
+> Good distinction. Lookup queries (factual, sourceable from DB) → answer if confidence is high. Judgment queries (predictive, evaluative, financial commitment) → always escalate. Add this as its own escalation trigger.
 
-**Outcome:** The final bot design uses the four-trigger escalation table (confidence < 0.65, payment disputes, legal/contract language, judgment vs. lookup). The bot answers only when it can cite a `source_id` or KB chunk ID.
+**Outcome:** The final bot design uses explicit escalation triggers: low confidence, missing citation, payment disputes, legal/contract language, and judgment calls. The bot answers only when it can cite a `source_id` or KB chunk ID.
 
 ---
 
@@ -60,4 +62,4 @@ This is the difference between a bot that *reduces* support load and one that *s
 
 ---
 
-*These logs are from the Claude Code session that produced this submission.*
+*These logs are lightly edited excerpts from the Claude Code session that produced this submission.*

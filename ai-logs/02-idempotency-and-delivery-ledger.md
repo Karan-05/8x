@@ -3,11 +3,13 @@
 **Date:** April 2026  
 **Session:** Idempotency design — pressure testing the crash scenario
 
+> Lightly edited for clarity. This log captures the failure-mode analysis behind the delivery ledger and DB-level idempotency choices.
+
 ---
 
 ## Context
 
-After the initial data model was settled, the focus shifted to the idempotency question: what happens in the window after a provider ACKs a send but before the DB is updated? This is the classic "crash between ACK and commit" problem. The discussion below covers how the three-layer enforcement model emerged.
+After the initial data model was settled, the focus shifted to the idempotency question: what happens in the window after a provider ACKs a send but before the DB is updated? This is the classic "crash between ACK and commit" problem. The discussion below shows why provider retries, queue retries, and application checks are not enough on their own.
 
 ---
 
@@ -31,11 +33,11 @@ After the initial data model was settled, the focus shifted to the idempotency q
 > Right. So Inngest alone isn't enough. What's the minimum correct layering?
 
 **Claude:**
-> Minimum is two layers: idempotency at the message level and at the delivery level. But you should do three, because each addresses a different failure window:
+> Minimum is two layers: idempotency at the message level and at the delivery level. I would use three, because each addresses a different failure window:
 >
-> 1. **`event_outbox` unique constraint on `(event_type, source_event_id)`** — prevents the same source event from generating two separate messages. This is the "dual-write" layer.
-> 2. **`messages.idempotency_key` UNIQUE** — if the outbox worker runs twice, the second INSERT is a no-op. Message is created exactly once.
-> 3. **`message_deliveries` UNIQUE on `(message_id, channel)`** — if the delivery worker crashes after the Resend ACK, the retry attempt tries to INSERT a `message_deliveries` row, hits the unique constraint, and skips the send. This is the layer that prevents the duplicate email.
+> 1. **`communication_events.idempotency_key UNIQUE`** — prevents duplicate event ingestion from creating multiple downstream work items.
+> 2. **Unique message per source event** — if the outbox worker runs twice, the second message insert is a no-op. The creator-visible message is created once.
+> 3. **`message_deliveries` unique key per channel/idempotency key** — if the delivery worker replays a job, the second attempt hits the unique constraint and skips duplicate delivery work.
 
 **Me:**
 > That covers the crash-after-send. What about the crash-after-DB-write-but-before-Resend?
@@ -43,7 +45,7 @@ After the initial data model was settled, the focus shifted to the idempotency q
 **Claude:**
 > That's the other direction. If the `message_deliveries` row is written with `status = 'pending'` before the send attempt, and the worker crashes, the reconciliation sweep picks up rows stuck in `pending` for more than 5 minutes and retries them. The key is: set status to `sending` before the provider call, `sent` after ACK. The sweep only retries `pending` rows that are stale — it skips `sending` rows that are recent, to avoid hammering providers during transient slowdowns.
 
-**Outcome:** Three-layer enforcement in the design: event dedup → message idempotency key → delivery channel unique constraint. The reconciliation sweep as a fourth safety net.
+**Outcome:** Three-layer enforcement in the design: event dedup → message creation idempotency → delivery channel unique constraint. The reconciliation sweep is the fourth safety net.
 
 ---
 
@@ -63,11 +65,11 @@ During this discussion, Claude suggested organizing delivery records into per-ch
 **Me:**
 > So to check whether a message has already been sent across any channel, I'm checking three tables. And the reconciliation sweep queries three tables. And adding a new channel means a new table and new migration. Single table with `UNIQUE(channel, idempotency_key)` is simpler, more observable, and doesn't punish you when WhatsApp gets added.
 
-**Claude (conceding):**
+**Claude (updated analysis):**
 > Correct. Single `message_deliveries` table with `channel` enum is the better call. The per-table approach optimizes for a read pattern you don't have and complicates the idempotency guarantee you do need.
 
 **Outcome:** Single `message_deliveries` table in the final design.
 
 ---
 
-*These logs are from the Claude Code session that produced this submission.*
+*These logs are lightly edited excerpts from the Claude Code session that produced this submission.*

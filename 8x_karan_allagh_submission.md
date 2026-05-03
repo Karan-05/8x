@@ -887,7 +887,7 @@ I used Claude as a **thought partner and adversarial reviewer** — not a code g
 
 **Total time:** ~6–7 hours — 1h reading and scoping, 2.5–3h architecture and data model, 1h idempotency and fanout pressure testing, 1–1.5h writing and editing, 30min review.
 
-**Session logs attached** in `ai-logs/` alongside this PDF (three markdown files, one per topic above): architecture review and gap analysis, idempotency and delivery ledger debate, bot design and confidence thresholds. Each file captures the actual exchange — where Claude proposed, where I pushed back, and why.
+**Session logs attached** in `ai-logs/` alongside this PDF (three markdown files, one per topic above): architecture review and gap analysis, idempotency and delivery ledger debate, bot design and confidence thresholds. Each file is a lightly edited excerpt showing where Claude proposed, where I pushed back, and why.
 
 ## 14. Reference Implementation
 
